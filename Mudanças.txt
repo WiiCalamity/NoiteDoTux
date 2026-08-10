@@ -1,12 +1,22 @@
 Lista de mudanças
 -: Mudança                                                                     |
 #: Comentário                                                                  |
-                                                                               |
+
+v12 beta 10.08.2026 "Ventoy":
+ - Adicionado o Freedo, primeiro bot
+ - Otimizações de legibilidade
+ - Mais cabeçalhos no código fonte
+ - Tela de game over WIP
+ # Poucas coisas nesse update. Fazer a mecânica dos bots foi muito difícil,
+   então vale a pena o commit. Logo eu adiciono os outros animatrônicos.
+ # A escola está me consumindo.
+
 v11 beta 17.07.2026 "Nobara Linux":                                            |
  - Mecânicas completas, exceto o relógio e os animatrônicos                    |
  - Substituído "echo" por "printf" por ser mais estável                        |
- - Novas funções para aumentar a legibilidade                                  |
+ - Criação de funções em nome da legibilidade                                  |
  - Abstração do sistema das salas. Antes era tudo fragmentado.
+ - Diversas outras mudanças para aumentar a legibilidade.
  - Formatação do changelog Wooo!
  # O código está insanamente melhor comparado ao antigo.                       |
  # Valeu a pena recomeçar do zero. Estou motivado para programar novamente.    |

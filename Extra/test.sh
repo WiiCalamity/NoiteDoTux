@@ -1,8 +1,17 @@
 #!/bin/bash
-
-freedoData=("31" "32" "41" "42" "ww" "md" 00 -1)
-printf "\n"
-
+declare -A botPosition=(
+[beastie]=00
+[duke]=00
+[freedo]=00
+[gnu]=00
+[kiki]=00
+[konqi]=00
+[replicant]=00
+[tux]=00
+)
+for bot in ${!botPosition[@]}; do
+    printf "%s " "${bot}"
+done
 #declare -i i=0
 #while :; do
 #    read -s -t 0 -n 1 input
