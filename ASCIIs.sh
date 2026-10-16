@@ -18,7 +18,7 @@ ascii_md-00-00-00-00-00-00-00-00() {
     printf "maindoor\n"
 }
 
-ascii_mdFlash() {
+ascii_maindoorFlash() {
     printf "*flash*\n"
 }
 
@@ -26,7 +26,7 @@ ascii_od-00-00-00-00-00-00-00-00() {
     printf "otherdoor\n"
 }
 
-ascii_odFlash() {
+ascii_otherdoorFlash() {
     printf "*flash*\n"
 }
 

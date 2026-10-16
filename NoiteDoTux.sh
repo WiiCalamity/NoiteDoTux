@@ -71,6 +71,10 @@ declare -A botPosition=(
     [tux]=00
 )
 
+declare -A isQueuedToMove=(
+
+)
+
 #################################################
 #  ______                _   _                  #
 # |  ____|              | | (_)                 #
@@ -91,14 +95,14 @@ shouldBotsMove() {  # More like "is it the appropriate time for the bots to move
     fi
 }
 
+resetFreedo() {
+    freedo[failNextMove]=1
+    freedo[pathIndex]=0
+    freedo[pathValue]="${freedo[path0]}"
+    botPosition[freedo]=${freedo[pathValue]}
+}
+
 moveFreedo() {
-    if [[ ${1} = "isFlashed" ]]; then
-        freedo[failNextMove]=1
-        freedo[pathIndex]=0
-        freedo[pathValue]="${freedo[path0]}"
-        botPosition[freedo]=${freedo[pathValue]}
-        return
-    fi
     [[ ${freedo[pathValue]} = "md" ]] && endGame "freedo"
 
     freedo[pathIndex]=$((freedo[pathIndex]+1))
@@ -108,8 +112,8 @@ moveFreedo() {
 }
 
 evaluateFreedo() {
-    if [[ ${isFlashingMainDoor} -eq 1 ]] && [[ ${freedo[pathValue]} = "md" ]]; then
-        moveFreedo "isFlashed"
+    if [[ ${isMaindoorFlashed} -eq 1 ]] && [[ ${freedo[pathValue]} = "md" ]]; then
+        resetFreedo
         return
     fi
 
@@ -120,8 +124,8 @@ evaluateFreedo() {
         return
     fi
 
-    if [[ ${room[value]} = "wi" ]] && [[ ${freedo[pathIndex]} -ge 3 ]] \
-    && [[ ${freedo[pathIndex]} -le 4 ]]; then
+    if [[ ${room[value]} = "wi" ]] && [[ ${freedo[pathIndex]} -ge 4 ]] \
+    && [[ ${freedo[pathIndex]} -le 5 ]]; then # Bar Freedo if player is looking at window
         if [[ $((RANDOM%AI_TEST)) -le ${freedo[aiLevel]} ]] && [[ $(shouldBotsMove) ]]; then
             freedo[isQueuedToMove]=1
         fi
@@ -135,54 +139,6 @@ evaluateFreedo() {
         freedo[isQueuedToMove]=0
         freedo[failNextMove]=1
         moveFreedo
-    fi
-}
-
-
-moveKiki() {
-    if [[ ${1} = "isFlashed" ]]; then
-        kiki[failNextMove]=1
-        kiki[pathIndex]=0
-        kiki[pathValue]="${kiki[path0]}"
-        botPosition[kiki]=${kiki[pathValue]}
-        return
-    fi
-    [[ ${kiki[pathValue]} = "md" ]] && endGame "kiki"
-
-    kiki[pathIndex]=$((kiki[pathIndex]+1))
-    local n=${kiki[pathIndex]}
-    kiki[pathValue]="${kiki[path${n}]}"
-    botPosition[kiki]=${kiki[pathValue]}
-}
-
-evaluateKiki() {
-    if [[ ${isFlashingMainDoor} -eq 1 ]] && [[ ${kiki[pathValue]} = "md" ]]; then
-        moveKiki "isFlashed"
-        return
-    fi
-
-    if [[ ${kiki[failNextMove]} -eq 1 ]] && [[ $(shouldBotsMove) ]]; then
-        # This check prevents Kiki from zooming past the window if
-        # the player looks away at an unlucky timing.
-        kiki[failNextMove]=0
-        return
-    fi
-
-    if [[ ${room[value]} = "wi" ]] && [[ ${kiki[pathIndex]} -ge 3 ]] \
-    && [[ ${kiki[pathIndex]} -le 4 ]]; then
-        if [[ $((RANDOM%AI_TEST)) -le ${kiki[aiLevel]} ]] && [[ $(shouldBotsMove) ]]; then
-            kiki[isQueuedToMove]=1
-        fi
-        return
-    fi
-
-    if [[ $((RANDOM%AI_TEST)) -le ${kiki[aiLevel]} ]] && [[ $(shouldBotsMove) ]] \
-    && [[ ${kiki[isQueuedToMove]} -eq 0 ]]; then
-        moveKiki
-    elif [[ ${kiki[isQueuedToMove]} -eq 1 ]] && [[ ${room[value]} != "wi" ]]; then
-        kiki[isQueuedToMove]=0
-        kiki[failNextMove]=1
-        moveKiki
     fi
 }
 
@@ -205,13 +161,13 @@ controlTemperature() {
 callMechanics() {
     # Calls the functions that control the mechanics.
     # It's a hub of functions! Awesumsaucez!
-    #if [[ ${timeTick} -ne ${SECONDS} ]]; then
-        #controlCharge
+    if [[ ${timeTick} -ne ${SECONDS} ]]; then
+        controlCharge
         #controlTemperature
-    #fi
+    fi
     evaluateFreedo
     timeTick=${SECONDS}
-    isFlashingMainDoor=0
+    isMaindoorFlashed=0
 }
 
 endGame() {
@@ -222,27 +178,6 @@ endGame() {
     sleep 2
     read -p "Play again?? " input
     exec $0
-}
-
-###########################
-# Office and visual stuff #
-###########################
-
-maindoorFlash() {
-    if [[ ${charge} -ge 35 ]]; then
-        ascii_maindoorFlash
-        isFlashingMainDoor=1
-        charge+=-35
-        sleep 0.2
-    fi
-}
-
-otherdoorFlash() {
-    if [[ ${charge} -ge 35 ]]; then
-        ascii_otherdoorFlash
-        charge+=-35
-        sleep 0.2
-    fi
 }
 
 getMask() {
@@ -272,38 +207,64 @@ getCamMask() {
     printf "%s" "${camMask}"
 }
 
-showCamera() {
-    ascii_cam"${currentCam}""$(getCamMask)"
-    if [[ ${input} -ge 1 ]] && [[ ${input} -le 6 ]]; then
-        currentCam=${input}
-    elif [[ "${input}" = "s" ]]; then
-        room[index]=2
+###########################
+# Office and visual stuff #
+###########################
+
+flashMaindoor() {
+    if [[ ${charge} -ge 35 ]]; then
+        ascii_maindoorFlash
+        isMaindoorFlashed=1
+        charge+=-35
+        sleep 0.2
     fi
 }
 
-showOffice() {
-    ascii_"${room[value]}""$(getMask)"
-    case ${input} in
-        a) [[ ${room[index]} -ge 1 ]] && room[index]=$((room[index]-1));;
-        s) [[ ${room[index]} -eq 2 ]] && room[index]=4;;
-        d) [[ ${room[index]} -le 2 ]] && room[index]=$((room[index]+1));;
-        f) [[ ${room[index]} -eq 1 ]] && maindoorFlash
-           [[ ${room[index]} -eq 0 ]] && otherdoorFlash;;
-    esac
+flashOtherdoor() {
+    if [[ ${charge} -ge 35 ]]; then
+        ascii_otherdoorFlash
+        charge+=-35
+        sleep 0.2
+    fi
 }
 
-SECONDS=1
-mainGame() {
+
+printInfo() {
+    printf "Carga: %s%%\n" "${charge}"
+    printf "Temperatura: %s%%\n" "${temperature}"
+    echo keys: ${!freedo[@]}
+    echo values: ${freedo[@]}
+}
+
+doCameraLoop() {
+    room[index]=4
+    room[value]="cm"
+    input=
+    while [[ ${input} != "s" ]]; do
+        read -s -t 0.1 -n 1 input
+        clear
+        ascii_cam"${currentCam}""$(getCamMask)"
+        [[ ${input} -ge 1 ]] && [[ ${input} -le 6 ]] && currentCam=${input}
+        printInfo
+        callMechanics
+    done
+    room[index]=2
+}
+
+doOfficeLoop() {
     while :; do
         read -s -t 0.1 -n 1 input
         clear
-        [[ "${room[value]}" = "cm" ]] && showCamera || showOffice
+        ascii_"${room[value]}""$(getMask)"
+        case ${input} in
+            a) [[ ${room[index]} -ge 1 ]] && room[index]=$((room[index]-1));;
+            s) [[ ${room[index]} -eq 2 ]] && doCameraLoop;;
+            d) [[ ${room[index]} -le 2 ]] && room[index]=$((room[index]+1));;
+            f) [[ ${room[index]} -eq 1 ]] && flashMaindoor
+               [[ ${room[index]} -eq 0 ]] && flashOtherdoor;;
+        esac
         room[value]=${room[${room[index]}]} # Grabs the name of the room based on the index
-
-        printf "Carga: %s%%\n" "${charge}"
-        printf "Temperatura: %s%%\n" "${temperature}"
-        echo keys: ${!freedo[@]}
-        echo values: ${freedo[@]}
+        printInfo
         callMechanics
     done
 }
@@ -319,4 +280,5 @@ mainGame() {
 # TBA
 
 
-mainGame
+SECONDS=1
+doOfficeLoop
